@@ -1,0 +1,20 @@
+name: Release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./update-flclash.sh
+      - run: |
+          image=$(ls FlClash-*-x86_64.AppImage | head -1)
+          tag=${image#FlClash-}
+          tag=v${tag%-x86_64.AppImage}
+          gh release create "$tag" "$image" --title "$tag"
+        env:
+          GH_TOKEN: ${{ github.token }}
