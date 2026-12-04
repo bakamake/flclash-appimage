@@ -66,6 +66,7 @@ state_ok() {
     systemctl is-enabled flclash-helper >/dev/null 2>&1 || return 1
     systemctl is-active flclash-helper >/dev/null 2>&1 || return 1
     [ -S /run/flclash/helper.sock ] || return 1
+    [ "$(curl --unix-socket /run/flclash/helper.sock -fsS --max-time 3 -H 'x-flclash-helper-protocol: 6' "http://FlClashHelperService/ping?coreSha256=$core_sha" 2>/dev/null)" = "$dest/FlClashHelperService" ] || return 1
 }
 
 if ! state_ok; then
@@ -97,6 +98,7 @@ SETUP
 fi
 
 cd "$dest"
+unset APPIMAGE APPDIR
 export LD_LIBRARY_PATH="$dest/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec ./FlClash "$@"
 RUN
