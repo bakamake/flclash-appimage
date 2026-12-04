@@ -59,8 +59,8 @@ core_sha=$(sed -n 's/.*"coreSha256"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1
 state_ok() {
     [ "$(stat -c '%u:%g' "$dest" 2>/dev/null)" = 0:0 ] || return 1
     [ ! -L "$dest" ] || return 1
-    [ -z "$(find "$dest" ! -user root ! -group root -print -quit 2>/dev/null)" ] || return 1
-    [ -z "$(find "$dest" -perm /022 -print -quit 2>/dev/null)" ] || return 1
+    [ -z "$(find "$dest" \( ! -user root -o ! -group root \) -print -quit 2>/dev/null)" ] || return 1
+    [ -z "$(find "$dest" ! -type l -perm /022 -print -quit 2>/dev/null)" ] || return 1
     [ -x "$dest/FlClash" ] && [ -x "$dest/FlClashHelperService" ] || return 1
     [ "$(sha256sum "$dest/FlClashCore" 2>/dev/null | cut -d' ' -f1)" = "$core_sha" ] || return 1
     systemctl is-enabled flclash-helper >/dev/null 2>&1 || return 1
@@ -84,11 +84,10 @@ mv -- "$source_dir" "$dest"
 chown -R root:root "$dest"
 chmod -R go-w "$dest"
 [ "$(sha256sum "$dest/FlClashCore" | cut -d' ' -f1)" = "$core_sha" ]
-if systemctl is-enabled flclash-helper >/dev/null 2>&1; then
-    systemctl restart flclash-helper
-else
+if ! systemctl cat flclash-helper 2>/dev/null | grep -Fq "ExecStart=\"$dest/FlClashHelperService\""; then
     "$dest/FlClashHelperService" install
 fi
+systemctl restart flclash-helper
 systemctl is-enabled flclash-helper >/dev/null
 systemctl is-active flclash-helper >/dev/null
 SETUP
